@@ -16,7 +16,7 @@ Install EDM4U first, then add Grovs in one of these ways:
 
 - **Git URL.** In Package Manager choose **Add package from git URL** and enter:
   ```
-  https://github.com/grovs-io/grovs-unity.git#upm/1.0.0
+  https://github.com/grovs-io/grovs-unity.git#upm/1.0.1
   ```
 - **OpenUPM.**
   ```
