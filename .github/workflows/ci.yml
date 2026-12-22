@@ -35,7 +35,7 @@ jobs:
 
   ios-bridge:
     name: iOS bridge tests
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4.2.2
         with:
@@ -183,7 +183,7 @@ jobs:
   unity-ios-xcodebuild:
     name: Xcode simulator build (${{ matrix.unityVersion }})
     needs: unity-ios-export
-    runs-on: macos-14
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
