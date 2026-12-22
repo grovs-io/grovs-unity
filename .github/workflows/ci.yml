@@ -147,7 +147,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        unityVersion: [2022.3.62f3, 6000.0.85f1]
+        unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.8f1]
     steps:
       - uses: actions/checkout@v4.2.2
         with:
@@ -187,7 +187,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        unityVersion: [2022.3.62f3, 6000.0.85f1]
+        unityVersion: [2022.3.62f3, 6000.0.85f1, 6000.3.8f1]
     steps:
       - uses: actions/download-artifact@v4.3.0
         with:
@@ -195,6 +195,20 @@ jobs:
 
       - name: Unpack the Xcode project
         run: mkdir -p build && tar -xzf ios-export.tgz -C build
+
+      # Unity 6 can export on the UIScene life cycle, where links go to the scene delegate.
+      # The plugin finds that class by the name in Info.plist, so the class has to be in the export.
+      - name: Scene delegate named in Info.plist exists
+        working-directory: build/ios
+        run: |
+          name=$(/usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName" Info.plist 2>/dev/null || true)
+          if [ -z "$name" ]; then
+            echo "No scene manifest: links arrive through UnityAppController."
+            exit 0
+          fi
+          echo "Scene delegate: $name"
+          grep -rqE "@(interface|implementation) +$name\b" Classes || { echo "::error::$name is named in Info.plist but not defined in Classes/"; exit 1; }
+          grep -rq "GrovsUnitySceneHooks" Libraries || { echo "::error::GrovsUnitySceneHooks is missing from the export"; exit 1; }
 
       - name: Install pods
         working-directory: build/ios
