@@ -35,8 +35,10 @@ let package = Package(
             path: "package/Runtime/Plugins/iOS/GrovsUnityHooks",
             exclude: [
                 "GrovsUnityNotificationProxy.m.meta",
+                "GrovsUnitySceneHooks.m.meta",
                 "include.meta",
                 "include/GrovsUnityNotificationProxy.h.meta",
+                "include/GrovsUnitySceneHooks.h.meta",
             ],
             publicHeadersPath: "include"),
         .testTarget(

@@ -3,6 +3,7 @@
 #import <objc/runtime.h>
 #import "AppDelegateListener.h"
 #import "GrovsUnityNotificationProxy.h"
+#import "GrovsUnitySceneHooks.h"
 #import "UnityAppController.h"
 
 extern "C" {
@@ -42,13 +43,33 @@ typedef BOOL (*GrovsUnityContinueIMP)(id, SEL, UIApplication*, NSUserActivity*, 
 
 static GrovsUnityContinueIMP GrovsUnityOriginalContinue = NULL;
 
+// Every path a link can take into the app goes through these, so one open reaches Grovs once.
+static BOOL GrovsUnityDeliverActivity(NSUserActivity* userActivity)
+{
+    if (userActivity == nil)
+        return NO;
+    NSURL* url = userActivity.webpageURL;
+    if (url != nil && ![GrovsUnitySceneHooks shouldDeliverLink:url])
+        return YES;
+    return GrovsUnity_Internal_ContinueUserActivity((__bridge void*)userActivity);
+}
+
+static BOOL GrovsUnityDeliverURL(NSURL* url)
+{
+    if (url == nil)
+        return NO;
+    if (![GrovsUnitySceneHooks shouldDeliverLink:url])
+        return YES;
+    return GrovsUnity_Internal_OpenURL((__bridge void*)url);
+}
+
 static BOOL GrovsUnityContinueUserActivity(id self, SEL _cmd, UIApplication* application, NSUserActivity* userActivity,
                                            GrovsUnityRestorationHandler restorationHandler)
 {
     BOOL handled = NO;
     if (GrovsUnityOriginalContinue != NULL)
         handled = GrovsUnityOriginalContinue(self, _cmd, application, userActivity, restorationHandler);
-    BOOL grovsHandled = userActivity != nil && GrovsUnity_Internal_ContinueUserActivity((__bridge void*)userActivity);
+    BOOL grovsHandled = GrovsUnityDeliverActivity(userActivity);
     return handled || grovsHandled;
 }
 
@@ -100,6 +121,15 @@ static void GrovsUnityHookContinueUserActivity(void)
         listener = [[GrovsUnityAppHooks alloc] init];
         UnityRegisterAppDelegateListener(listener);
         GrovsUnityHookContinueUserActivity();
+        // Unity 6 scene life cycle: links go to the scene delegate (UnityScene), not UnityAppController.
+        // The scene hooks run their own duplicate check, so they call Grovs directly.
+        [GrovsUnitySceneHooks installForInfo:NSBundle.mainBundle.infoDictionary
+                                  onActivity:^BOOL(NSUserActivity* activity) {
+            return GrovsUnity_Internal_ContinueUserActivity((__bridge void*)activity);
+        }
+                                       onURL:^BOOL(NSURL* url) {
+            return GrovsUnity_Internal_OpenURL((__bridge void*)url);
+        }];
     });
 }
 
@@ -107,7 +137,7 @@ static void GrovsUnityHookContinueUserActivity(void)
 {
     id url = notification.userInfo[@"url"];
     if ([url isKindOfClass:[NSURL class]])
-        GrovsUnity_Internal_OpenURL((__bridge void*)url);
+        GrovsUnityDeliverURL(url);
 }
 
 - (void)didRegisterForRemoteNotificationsWithDeviceToken:(NSNotification*)notification
