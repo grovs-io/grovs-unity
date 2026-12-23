@@ -39,6 +39,8 @@ class FakeGrovsFacade : GrovsFacade {
     val enabledCalls = mutableListOf<Boolean>()
     val logLevels = mutableListOf<LogLevel>()
     val onStarts = mutableListOf<Activity?>()
+    /** The activity's intent at each onStart, which is what Grovs reads. */
+    val startIntents = mutableListOf<Intent?>()
     val newIntents = mutableListOf<Intent>()
     val linkCalls = mutableListOf<LinkCall>()
     val inAppPurchases = mutableListOf<String>()
@@ -64,6 +66,7 @@ class FakeGrovsFacade : GrovsFacade {
 
     override fun onStart(activity: Activity?) {
         onStarts.add(activity)
+        startIntents.add(activity?.intent)
     }
 
     override fun onNewIntent(intent: Intent, activity: Activity?) {

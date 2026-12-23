@@ -70,6 +70,9 @@ object GrovsUnityBridge {
         }
     }
 
+    // Also runs on a resume that brings a new intent (see GrovsUnityActivityTracker). That uses
+    // Grovs.onStart rather than Grovs.onNewIntent on purpose: onNewIntent right after onStart is
+    // treated as the same open delivered twice, which would drop a QR code scanned a second time.
     private fun onActivityStarted(activity: Activity) {
         if (!initialized) return
         synchronized(lock) {
