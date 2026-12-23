@@ -21,7 +21,7 @@ namespace GrovsSDK
         static Action<GrovsDeeplink> _deeplinkHandlers;
         static readonly List<GrovsDeeplink> PendingDeeplinks = new List<GrovsDeeplink>();
 
-        public static string SdkVersion => "1.0.1";
+        public static string SdkVersion => "1.0.2";
 
         /// <summary>True on iOS and Android players.</summary>
         public static bool IsSupportedPlatform => Platform.IsSupported;
